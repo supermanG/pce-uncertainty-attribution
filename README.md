@@ -4,8 +4,10 @@
 
 Nartallo-Kaluarachchi, R., Ubaru, S., Zimon, M.J., Huh, D.,
 Manson-Sawko, R., Horesh, L., Bengio, Y. (2026)
-*Nature Machine Intelligence* (accepted in principle, September 2026)
+*Nature Machine Intelligence* (2026), published 2 December 2026, open access.
+[doi:10.1038/s42256-026-01340-7](https://doi.org/10.1038/s42256-026-01340-7)
 
+[![Paper](https://img.shields.io/badge/Nature%20Machine%20Intelligence-10.1038%2Fs42256--026--01340--7-blue)](https://doi.org/10.1038/s42256-026-01340-7)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22904515.svg)](https://doi.org/10.5281/zenodo.22904515)
 
 Version v1.0.0 is the code used for the paper, archived at Zenodo under DOI
@@ -334,7 +336,8 @@ supports the T5 proof and is audited alongside the eight.
              Manson-Sawko, Robert and Horesh, Lior and Bengio, Yoshua},
   journal = {Nature Machine Intelligence},
   year    = {2026},
-  note    = {Accepted in principle, September 2026}
+  doi     = {10.1038/s42256-026-01340-7},
+  url     = {https://doi.org/10.1038/s42256-026-01340-7}
 }
 ```
 

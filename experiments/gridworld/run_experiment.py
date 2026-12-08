@@ -220,6 +220,7 @@ class GridGFlowNet:
 
         loss = (self.log_Z + log_pf - log_r) ** 2
         tb_grad = 2.0 * (self.log_Z + log_pf - log_r)
+        self._last_logZ_grad = float(tb_grad)   # d loss / d log_Z, used when lr_logZ is set
         # Scale parameter grads by TB gradient factor
         for k in grads:
             grads[k] *= tb_grad
@@ -233,6 +234,7 @@ class GridGFlowNet:
         max_steps: int = DISCRETE_N_STEPS,
         temp: float = 1.0,
         seed: int = 0,
+        lr_logZ: float = None,
     ) -> "GridGFlowNet":
         """Train the GFlowNet with trajectory balance loss (numpy SGD).
 
@@ -243,6 +245,8 @@ class GridGFlowNet:
             max_steps:   maximum trajectory length.
             temp:        reward temperature.
             seed:        RNG seed for trajectory sampling.
+            lr_logZ:     None (published behavior: log Z is never updated). If set,
+                         log Z gets its own Adam update with this learning rate.
 
         Returns:
             self (for chaining).  Loss history is stored in self.loss_history.
@@ -255,6 +259,7 @@ class GridGFlowNet:
              [("W1", self.W1), ("b1", self.b1), ("W2", self.W2), ("b2", self.b2)]}
         beta1, beta2, eps_adam = 0.9, 0.999, 1e-8
         t = 0
+        mz = vz = 0.0   # Adam moments of log_Z (used only if lr_logZ is set)
         self.loss_history = []
 
         for ep in range(n_episodes):
@@ -263,6 +268,11 @@ class GridGFlowNet:
             self.loss_history.append(float(loss))
             # log_Z gradient
             self.log_Z -= lr * 2.0 * (self.log_Z - 0.0) * 0.0  # no separate reg
+            if lr_logZ is not None:
+                gz = self._last_logZ_grad
+                mz = beta1 * mz + (1 - beta1) * gz
+                vz = beta2 * vz + (1 - beta2) * gz ** 2
+                self.log_Z -= lr_logZ * (mz / (1 - beta1 ** t)) / (np.sqrt(vz / (1 - beta2 ** t)) + eps_adam)
             for k, param in [("W1", self.W1), ("b1", self.b1),
                               ("W2", self.W2), ("b2", self.b2)]:
                 g = grads[k]
@@ -329,6 +339,7 @@ def train_single_member(
     mode: str,
     seed: int = 0,
     n_episodes: int = 400,
+    lr_logZ: float = None,
 ) -> np.ndarray:
     """Train one GFlowNet on the given reward grid and return policy array.
 
@@ -346,7 +357,7 @@ def train_single_member(
     n_steps   = DISCRETE_N_STEPS if mode == "discrete" else CONT_N_STEPS
     gfn = GridGFlowNet(n_actions=n_actions, hidden=32, seed=seed)
     gfn.train(reward_grid, n_episodes=n_episodes, lr=5e-3,
-              max_steps=n_steps, temp=1.0, seed=seed)
+              max_steps=n_steps, temp=1.0, seed=seed, lr_logZ=lr_logZ)
     return gfn.collect_policies(n_steps), getattr(gfn, "loss_history", [])
 
 

@@ -7,6 +7,6 @@ package pce_surrogate where
 
 @[default_target]
 lean_lib PCESurrogate where
-  roots := #[`PCESurrogate]
+  roots := #[`PCESurrogate, `NearShift]
 
 require mathlib from ".." / ".." / "mathlib4"

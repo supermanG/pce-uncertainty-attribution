@@ -81,8 +81,12 @@ def embed_texts(texts, tag, batch=64, max_length=256, model_name="distilbert-bas
 # GPT-2 best-of-n candidate generation (cached)
 # ---------------------------------------------------------------------------
 
-def generate_candidates(prompts, n=12, max_new=40, tag="gen"):
-    key = hashlib.md5((tag + "|" + str(len(prompts)) + f"|{n}|{max_new}").encode()).hexdigest()[:12]
+def generate_candidates(prompts, n=12, max_new=40, tag="gen", seed=0):
+    from core.compat import published
+    kstr = tag + "|" + str(len(prompts)) + f"|{n}|{max_new}"
+    if not published():   # the published sampler was unseeded
+        kstr += f"|seed={seed}"
+    key = hashlib.md5(kstr.encode()).hexdigest()[:12]
     path = os.path.join(CACHE, f"gen_{key}.json")
     if os.path.exists(path):
         return json.load(open(path, encoding="utf-8"))
@@ -92,6 +96,8 @@ def generate_candidates(prompts, n=12, max_new=40, tag="gen"):
     tok.pad_token = tok.eos_token
     lm = AutoModelForCausalLM.from_pretrained("gpt2").cuda().eval()
     all_cands = []
+    if not published():
+        torch.manual_seed(seed); torch.cuda.manual_seed_all(seed)
     with torch.no_grad():
         for p in prompts:
             # keep the prompt short for GPT-2 context; use the last human turn
@@ -165,9 +171,14 @@ def attribute_prompt(scores, beta, d=4, degree=3, n_train=None):
     """scores (M, n) ensemble reward-model scores of n candidates -> PCE-Sobol attribution."""
     from sklearn.decomposition import PCA
     from sklearn.preprocessing import StandardScaler
+    from core.compat import published
     M, n = scores.shape
     n_train = n_train or (M * 3) // 5
     P = best_of_n_policy(scores, beta)
+    if not published() and np.ptp(scores, axis=1).max() < 1e-9:
+        # identical candidates: the policy is uniform for every head and nothing is attributable
+        return dict(relMSE=float("nan"), skill=float("nan"), fragility=0.0, mode_first_order=[],
+                    interaction=float("nan"), var_expl=float("nan"))
     dd = min(d, M - 1, n)
     pca = PCA(n_components=dd)
     mu_tr = pca.fit_transform(scores[:n_train]); mu_te = pca.transform(scores[n_train:])
@@ -176,13 +187,32 @@ def attribute_prompt(scores, beta, d=4, degree=3, n_train=None):
     surr.fit(mu_tr, P[:n_train])
     pred = surr.predict(mu_te)
     rel = float(np.mean((pred - P[n_train:]) ** 2) / (np.var(P[n_train:]) + 1e-12))
+    # skill against the constant predictor (training-mean policy); below 1 means real held-out skill
+    const = np.mean((P[:n_train].mean(0)[None, :] - P[n_train:]) ** 2)
+    skill = float(np.mean((pred - P[n_train:]) ** 2) / (const + 1e-300))
     si = surr.sobol_indices()
     inter = interaction_summary({"first_order": si["first_order"],
                                  "total_order": si["total_order"], "variance": si["variance"]})
-    return dict(relMSE=rel, fragility=float(tv_barycenter(P)),
+    return dict(relMSE=rel, skill=skill, fragility=float(tv_barycenter(P)),
                 mode_first_order=si["first_order"].mean(0).tolist(),
                 interaction=inter["interaction_from_first"],
                 var_expl=float(pca.explained_variance_ratio_.sum()))
+
+
+def heldout_pairs(n_test=2000, n_prompts=48):
+    """Embeddings of 2,000 hh-rlhf test preference pairs for the reward-model accuracy.
+
+    No head saw these pairs, and they exclude the prompt pool (test[:n_prompts]). The
+    published accuracy used the last 400 training pairs, which lie inside the bootstrap
+    pool and overstate the held-out accuracy (0.67 against 0.57 on these pairs).
+    """
+    from datasets import load_dataset
+    te = load_dataset("Anthropic/hh-rlhf", split=f"test[{n_prompts}:{n_prompts + n_test}]")
+    ch, rj = [], []
+    for c, r in zip(te["chosen"], te["rejected"]):
+        pc, rc = _dialogue_split(c); pr, rr = _dialogue_split(r)
+        ch.append(pc + " " + rc); rj.append(pr + " " + rr)
+    return embed_texts(ch, "chosen_indep"), embed_texts(rj, "rejected_indep")
 
 
 def aggregate(reports):
@@ -195,6 +225,7 @@ def aggregate(reports):
         v = r["mode_first_order"]; mfo[:len(v)] += v; cnt[:len(v)] += 1
     return dict(
         relMSE=float(np.mean([r["relMSE"] for r in ok])),
+        skill_median=float(np.median([r["skill"] for r in ok])) if all("skill" in r for r in ok) else None,
         fragility=float(np.mean([r["fragility"] for r in ok])),
         interaction=float(np.mean([r["interaction"] for r in ok])),
         var_expl=float(np.mean([r["var_expl"] for r in ok])),
@@ -221,7 +252,11 @@ def run(out_dir, n_prompts=48, n=12, M=40, n_train_pairs=4000, beta=0.5, d=4, se
     print(f"training reward-model ensemble (M={M} Bradley-Terry heads)...")
     heads = train_rm_ensemble(e_ch, e_rj, M, seed0=seed)
     # ensemble validation: agreement with held-out preferences
-    e_ch_te = embed_texts(ch[-400:], "chosen_te"); e_rj_te = embed_texts(rj[-400:], "rejected_te")
+    from core.compat import published
+    if published():   # last 400 training pairs (inside the bootstrap pool)
+        e_ch_te = embed_texts(ch[-400:], "chosen_te"); e_rj_te = embed_texts(rj[-400:], "rejected_te")
+    else:
+        e_ch_te, e_rj_te = heldout_pairs(n_prompts=n_prompts)
     accs = [float(np.mean(h.score(e_ch_te) > h.score(e_rj_te))) for h in heads]
     print(f"   reward-model held-out pairwise accuracy: mean={np.mean(accs):.3f} "
           f"(range {min(accs):.3f}-{max(accs):.3f})")

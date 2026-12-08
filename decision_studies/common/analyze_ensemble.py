@@ -87,6 +87,32 @@ def surrogate_errors(pred, true):
     return dict(mae=mae, rmse=rmse, rel_mse=rel_mse, max_abs=max_abs)
 
 
+def surrogate_skill(pred, true, train_policies):
+    """Held-out skill of a policy surrogate against the constant predictor (2026-12 audit).
+
+    `rel_mse` in surrogate_errors divides by the variance pooled over members AND actions, so the
+    spread between the mean probabilities of different actions counts as explained variance and a
+    constant predictor (the training-member mean policy) can score as well as the surrogate.
+    This function reports the quantities that show whether the surrogate has learned any
+    dependence on the uncertainty parameterization:
+
+      rel_mse_per_action        mean over actions of MSE_k / Var_members(true_k)
+      const_rel_mse_pooled      pooled relMSE of the constant predictor
+      const_rel_mse_per_action  per-action relMSE of the constant predictor (about 1)
+      skill                     rel_mse_per_action / const_rel_mse_per_action; below 1 means the
+                                surrogate beats the constant, and the diagnostic requires skill < 0.8
+    """
+    pred, true = np.asarray(pred, float), np.asarray(true, float)
+    const = np.tile(np.asarray(train_policies, float).mean(0), (len(true), 1))
+    v = true.var(0) + 1e-12
+    pa = float(np.mean(((pred - true) ** 2).mean(0) / v))
+    pa_c = float(np.mean(((const - true) ** 2).mean(0) / v))
+    return dict(rel_mse_per_action=pa,
+                const_rel_mse_pooled=float(np.mean((const - true) ** 2) / (np.var(true) + 1e-12)),
+                const_rel_mse_per_action=pa_c,
+                skill=pa / pa_c if pa_c > 0 else float("nan"))
+
+
 def bootstrap_sobol_ci(mu_tr, pol_tr, degree, basis, method, n_boot=200, ci=0.90):
     """Bootstrap CI for the mean first-order Sobol vector (over ALR components).
 

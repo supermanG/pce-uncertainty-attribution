@@ -469,8 +469,12 @@ def run_ablation(
     print("=" * 60)
 
     # Standardize proxy outputs before VAE training
+    from core.compat import published
     pout_scaler = StandardScaler()
-    pout_std = pout_scaler.fit_transform(pout)
+    if published():   # published: scaler fitted on all members
+        pout_std = pout_scaler.fit_transform(pout)
+    else:             # train-only fit
+        pout_scaler.fit(pout[:n_train]); pout_std = pout_scaler.transform(pout)
 
     mu_vae_all, vae_model, vae_losses = train_beta_vae(
         pout_std[:n_train], latent_dim=pca_dim, beta=beta,

@@ -321,6 +321,7 @@ def train_gflownet(
     temp: float = 4.0,
     print_interval: int = 1000,
     seed: int = None,
+    lr_logZ: float = None,
 ) -> ReactionGFlowNet:
     # Seed the GFlowNet training stochasticity for reproducibility. When set, the
     # ensemble spread from the reward (proxy) can be isolated from training noise
@@ -329,7 +330,14 @@ def train_gflownet(
         torch.manual_seed(seed)
         np.random.seed(seed)
     gfn = gfn.to(device)
-    opt = optim.Adam(gfn.parameters(), lr=lr)
+    if lr_logZ is None:
+        from core.compat import published
+        lr_logZ = None if published() else 0.1   # 0.1: Malkin et al. 2022
+    if lr_logZ is None:   # published runs: log Z shares the network learning rate
+        opt = optim.Adam(gfn.parameters(), lr=lr)
+    else:                 # standard trajectory balance (Malkin et al. 2022): separate, larger lr for log Z
+        rest = [p for n, p in gfn.named_parameters() if n != "log_Z"]
+        opt = optim.Adam([{"params": rest, "lr": lr}, {"params": [gfn.log_Z], "lr": lr_logZ}])
     loss_history = []
     for ep in range(n_ep):
         loss_sum = 0.0
@@ -391,6 +399,8 @@ def train_and_save_member(
     temp: float = 4.0,
     proxy_seed: int = None,
     gfn_seed: int = None,
+    lr_logZ: float = None,
+    save_grid_outputs: bool = False,
 ) -> None:
     """Train proxy + GFlowNet for one ensemble member, save policy to disk.
 
@@ -428,7 +438,7 @@ def train_and_save_member(
     np.random.seed(gfn_seed)
     gfn = ReactionGFlowNet(dataset["n_components"])
     gfn = train_gflownet(gfn, proxy, n_ep=gfn_episodes, device=device,
-                         temp=temp, print_interval=0, seed=gfn_seed)
+                         temp=temp, print_interval=0, seed=gfn_seed, lr_logZ=lr_logZ)
 
     policies = extract_policy(gfn, ref_traj)
     loss_hist = getattr(gfn, "loss_history", [])
@@ -437,6 +447,8 @@ def train_and_save_member(
     np.savez(out_path,
              **{f"policy_step{s}": v for s, v in policies.items()},
              proxy_outputs=proxy_outputs,
+             **({"grid_outputs": proxy.predict_yield(np.array(list(__import__("itertools").product(
+                 *[range(k) for k in dataset["n_components"]])))).astype(np.float32)} if save_grid_outputs else {}),
              member_id=np.array([member_id]),
              proxy_seed=np.array([proxy_seed]),
              gfn_seed=np.array([gfn_seed]),

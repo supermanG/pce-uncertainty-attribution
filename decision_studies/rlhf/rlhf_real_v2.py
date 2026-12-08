@@ -58,7 +58,12 @@ def run(out_dir, n_prompts=48, n=16, M=120, n_train_pairs=5000, beta=0.5, d=4, s
     # mean = a stronger reference than any proxy bootstrap on the first half)
     gold_heads = train_rm_ensemble(e_ch[half:], e_rj[half:], 8, seed0=9000)
     def gold_score(emb): return np.mean([h.score(emb) for h in gold_heads], 0)
-    e_ch_te = embed_texts(ch[-400:], "chosen_te"); e_rj_te = embed_texts(rj[-400:], "rejected_te")
+    from decision_studies.rlhf.rlhf_real import heldout_pairs
+    from core.compat import published
+    if published():
+        e_ch_te = embed_texts(ch[-400:], "chosen_te"); e_rj_te = embed_texts(rj[-400:], "rejected_te")
+    else:
+        e_ch_te, e_rj_te = heldout_pairs(n_prompts=n_prompts)
     gold_acc = float(np.mean(gold_score(e_ch_te) > gold_score(e_rj_te)))
     G = gold_score(e_flat).reshape(len(prompts), n)            # gold reward of every candidate
 

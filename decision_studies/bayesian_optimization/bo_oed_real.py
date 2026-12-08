@@ -36,7 +36,16 @@ def onehot(reactions, n_components):
 
 
 def build_real(seed=0, n_obs=30, n_cand=15, pool=600, d=8, temp=None, temp_mult=4.0,
-               L_train=1500, L_test=400):
+               L_train=1500, L_test=400, independent_draws=None):
+    if independent_draws is None:
+        from core.compat import published
+        independent_draws = not published()
+    # independent_draws=False reproduces the published runs, in which every seed reuses the same
+    # standard-normal variates (RandomState(1) for training, RandomState(2) for held-out draws), so the
+    # seeds differ in the observed reactions and the posterior but share common random numbers.
+    # independent_draws=True seeds the variates per seed. Over seeds 0-4 the headline numbers move by
+    # about 0.01 (relMSE 0.39 +- 0.05 against 0.38 +- 0.05).
+    # The kernel is the squared-exponential (RBF) kernel of bo_oed_demo.rbf.
     ds = load_dataset()
     assert ds["source"] == "real"
     N = len(ds["yields"])
@@ -81,8 +90,9 @@ def build_real(seed=0, n_obs=30, n_cand=15, pool=600, d=8, temp=None, temp_mult=
         p = np.exp(zz); p /= p.sum(1, keepdims=True)
         return z[:, :d], p                                     # inputs = top-d KL coords
 
-    mu_tr, P_tr = policies(L_train, 1)
-    mu_te, P_te = policies(L_test, 2)
+    rs_tr, rs_te = (10000 + 2 * seed, 10001 + 2 * seed) if independent_draws else (1, 2)
+    mu_tr, P_tr = policies(L_train, rs_tr)
+    mu_te, P_te = policies(L_test, rs_te)
     y_cand = yz[pool_idx][top]                                 # standardised true yields of candidates
     return dict(K=K, d=d, mu_tr=mu_tr, P_tr=P_tr, mu_te=mu_te, P_te=P_te,
                 y_cand=y_cand, lam=lam[:d].tolist(),

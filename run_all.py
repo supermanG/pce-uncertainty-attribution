@@ -10,7 +10,11 @@ def main():
     parser.add_argument("--experiment", "-e", choices=["bh","sachs","llm","all"], default="all")
     parser.add_argument("--quick", "-q", action="store_true")
     parser.add_argument("--device", "-d", default=None)
+    parser.add_argument("--published", action="store_true",
+                        help="reproduce the published numbers (sets UQGFN_PUBLISHED=1, see CHANGES.md)")
     args = parser.parse_args()
+    if args.published:
+        os.environ["UQGFN_PUBLISHED"] = "1"
 
     import torch
     device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -33,7 +37,8 @@ def main():
         t0 = time.time()
         run_sachs_experiment(
             n_train=10 if args.quick else 30, n_test=15 if args.quick else 50,
-            gfn_episodes=500 if args.quick else 3000, device=device)
+            gfn_episodes=500 if args.quick else 3000, device=device,
+            data_path=str(ROOT/"data"/"sachs_real.csv"))   # the article used the real data
         timings["sachs"] = time.time()-t0
 
     if args.experiment in ("llm","all"):

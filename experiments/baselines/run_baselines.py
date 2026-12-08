@@ -79,10 +79,14 @@ def load_bh_members(output_dir: str, n_train: int, n_test: int, pca_dim: int):
             per_step[s].append(d[key])                # (K,)
 
     proxy_outputs = np.stack(all_proxy, axis=0)       # (total, n_ref)
+    from core.compat import published
     pca = PCA(n_components=pca_dim)
-    mu_raw = pca.fit_transform(proxy_outputs)
     scaler = StandardScaler()
-    mu = scaler.fit_transform(mu_raw)
+    if published():   # published: PCA and scaler fitted on train and test members together
+        mu = scaler.fit_transform(pca.fit_transform(proxy_outputs))
+    else:             # train-only fit, test members transformed
+        pca.fit(proxy_outputs[:n_train]); scaler.fit(pca.transform(proxy_outputs[:n_train]))
+        mu = scaler.transform(pca.transform(proxy_outputs))
     exp_var = float(pca.explained_variance_ratio_.sum())
 
     tr_pol = {s: np.array(per_step[s][:n_train])         for s in range(n_steps)}
@@ -121,10 +125,14 @@ def load_sachs_members(output_dir: str, n_train: int, n_test: int, pca_dim: int)
         idx = rng.choice(len(full_data), meta["n_obs"], replace=False)
         covs.append(np.cov(full_data[idx].T).flatten())
     covs = np.array(covs)
+    from core.compat import published
     pca = PCA(n_components=pca_dim)
-    mu_raw = pca.fit_transform(covs)
     scaler = StandardScaler()
-    mu = scaler.fit_transform(mu_raw)
+    if published():   # published: PCA and scaler fitted on train and test members together
+        mu = scaler.fit_transform(pca.fit_transform(covs))
+    else:             # train-only fit, test members transformed
+        pca.fit(covs[:n_train]); scaler.fit(pca.transform(covs[:n_train]))
+        mu = scaler.transform(pca.transform(covs))
     exp_var = float(pca.explained_variance_ratio_.sum())
 
     n_steps = all_policies[0].shape[0]

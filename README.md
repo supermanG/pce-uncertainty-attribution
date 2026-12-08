@@ -1,5 +1,7 @@
 # pce-uncertainty-attribution
 
+> Changes since publication: see [CHANGES.md](CHANGES.md). Run `python run_all.py --published` to reproduce the published numbers.
+
 **Interpretable attribution of decision-relevant uncertainty in AI**
 
 Nartallo-Kaluarachchi, R., Ubaru, S., Zimon, M.J., Huh, D.,

@@ -54,6 +54,26 @@ def _value_sobol_first(c, midx, d):
     return fo
 
 
+def train_only_embedding(outputs, d, seed=0):
+    """PCA of the objective-model outputs fitted on the TRAINING members only (same split as
+    residual_curves), with the held-out members projected and standardised by training statistics.
+    Returns (mu, var_frac) to pass to residual_curves(..., seed=seed).
+
+    The published Fig. 6d,e curves used a PCA fitted on all members (value_of_information._pca),
+    which lets the held-out members shape the modes. Use this function for a held-out curve that
+    matches the Methods ("fitted on training members only with test members projected").
+    """
+    outputs = np.asarray(outputs, float); M = len(outputs)
+    ntr = max(d + 2, (M * 3) // 5)
+    tr = np.random.RandomState(seed).permutation(M)[:ntr]
+    m = outputs[tr].mean(0, keepdims=True)
+    _, S, Vt = np.linalg.svd(outputs[tr] - m, full_matrices=False)
+    sc = (outputs - m) @ Vt[:d].T
+    mu = (sc - sc[tr].mean(0)) / (sc[tr].std(0) + 1e-12)
+    lam = (S[:d] ** 2)
+    return mu, lam / lam.sum()
+
+
 def residual_curves(mu, value, var_frac, degree=3, basis="hermite", seed=0):
     """Return residual-value-variance curves (out-of-sample) for the three acquisition orders."""
     M, d = mu.shape
@@ -81,7 +101,7 @@ def residual_curves(mu, value, var_frac, degree=3, basis="hermite", seed=0):
 
 # ---- domain (mu, value, var_frac) providers -------------------------------------
 
-def data_bh(M=60, frac=0.10, epochs=150, d=6, n_ref=800, tau=4.0):
+def data_bh(M=60, frac=0.10, epochs=150, d=6, n_ref=800, tau=4.0, train_only_pca=None):
     from decision_studies.buchwald_hartwig.bh_closed_loop import load_dataset, train_proxy_on
     from decision_studies.value_of_information.value_of_information import _pca
     ds = load_dataset(); N = len(ds["yields"])
@@ -89,13 +109,19 @@ def data_bh(M=60, frac=0.10, epochs=150, d=6, n_ref=800, tau=4.0):
     ref_rxn = ds["reactions"][ref]; ref_true = ds["yields"][ref].astype(float)
     outs = np.array([train_proxy_on(ds, np.random.RandomState(m).permutation(N)[: int(N * frac)],
                                     seed=m, epochs=epochs).predict_yield(ref_rxn) for m in range(M)])
-    mu, lam, _ = _pca(outs, d)
     z = outs / tau; z -= z.max(1, keepdims=True); P = np.exp(z); P /= P.sum(1, keepdims=True)
     value = P @ ref_true
+    if train_only_pca is None:
+        from core.compat import published
+        train_only_pca = not published()
+    if train_only_pca:
+        mu, vf = train_only_embedding(outs, d)
+        return [(mu, value, vf)], "hermite"
+    mu, lam, _ = _pca(outs, d)
     return [(mu, value, (lam / lam.sum()))], "hermite"
 
 
-def data_rlhf(n_prompts=48, n=16, M=100, n_train_pairs=5000, beta=0.5, d=4):
+def data_rlhf(n_prompts=48, n=16, M=100, n_train_pairs=5000, beta=0.5, d=4, train_only_pca=None):
     from datasets import load_dataset
     from decision_studies.rlhf.rlhf_real import (_dialogue_split, embed_texts, generate_candidates,
                                     train_rm_ensemble, best_of_n_policy)
@@ -117,9 +143,17 @@ def data_rlhf(n_prompts=48, n=16, M=100, n_train_pairs=5000, beta=0.5, d=4):
     G = np.mean([h.score(e_flat) for h in gold], 0).reshape(len(prompts), n)
     items = []
     for p in range(len(prompts)):
-        mu, lam, _ = _pca(S[:, p, :], d)
         value = (best_of_n_policy(S[:, p, :], beta) * G[p][None, :]).sum(1)
-        if value.std() > 1e-9:
+        if value.std() <= 1e-9:
+            continue
+        if train_only_pca is None:
+            from core.compat import published
+            train_only_pca = not published()
+        if train_only_pca:
+            mu, vf = train_only_embedding(S[:, p, :], d)
+            items.append((mu, value, vf))
+        else:
+            mu, lam, _ = _pca(S[:, p, :], d)
             items.append((mu, value, lam / lam.sum()))
     return items, "apc"
 
@@ -137,13 +171,19 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--domains", default="bh,rlhf")
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "cluster_results", "voi"))
+    ap.add_argument("--train_only_pca", action="store_true", default=None,
+                    help="fit the PCA on the training members only (the published curves fitted it on all members)")
+    ap.add_argument("--bh_members", type=int, default=60, help="size of the BH proxy ensemble (published: 60)")
     a = ap.parse_args()
+    if a.train_only_pca is None:
+        from core.compat import published
+        a.train_only_pca = not published()
     os.makedirs(a.out, exist_ok=True)
     res = {}
     if "bh" in a.domains:
-        items, basis = data_bh(); res["BH"] = aggregate(items, basis)
+        items, basis = data_bh(M=a.bh_members, train_only_pca=a.train_only_pca); res["BH"] = aggregate(items, basis)
     if "rlhf" in a.domains:
-        items, basis = data_rlhf(); res["RLHF"] = aggregate(items, basis)
+        items, basis = data_rlhf(train_only_pca=a.train_only_pca); res["RLHF"] = aggregate(items, basis)
     for dom, c in res.items():
         print(f"[{dom}] residual value-variance vs #modes resolved:")
         for k in ("voi", "variance", "random"):
@@ -152,5 +192,6 @@ if __name__ == "__main__":
         auc = {k: float(np.mean(c[k])) for k in c}
         print(f"    AUC voi={auc['voi']:.3f} variance={auc['variance']:.3f} random={auc['random']:.3f}"
               f"  | step-1 residual voi={c['voi'][1]:.3f} variance={c['variance'][1]:.3f}")
-    json.dump(res, open(os.path.join(a.out, "voi_acquisition.json"), "w"), indent=2)
-    print(f"[saved] {a.out}/voi_acquisition.json")
+    name = "voi_acquisition_train_only_pca.json" if a.train_only_pca else "voi_acquisition.json"
+    json.dump(res, open(os.path.join(a.out, name), "w"), indent=2)
+    print(f"[saved] {a.out}/{name}")

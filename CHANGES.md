@@ -36,7 +36,6 @@ or set `UQGFN_PUBLISHED=1` before calling any script. The published release rema
 - Sparse PCE support selection uses five-fold cross-validation.
 - The Supplementary Information correlation between predictor uncertainty and fragility is a Pearson correlation.
 - The Sachs and molecular-design GFlowNets, the article's negative controls, keep the published training settings. At these settings trajectory balance does not converge (log Z is trained at the network learning rate). This is the source of the training noise the article reports for these settings (training-noise fraction about 0.8 and 1.0), and the article reports no attributions for them. Retraining member 0 of Sachs gives a final trajectory-balance loss of 1.9e7.
-
 - The grid-world and controlled reasoning-task GFlowNets (SI Figs. S1, S2 and S8) keep the published training settings by default. In the discrete grid world the published code never updates log Z. The option `lr_logZ` in `experiments/gridworld/run_experiment.py` trains it.
 
 ## Added

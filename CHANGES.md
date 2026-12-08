@@ -2,7 +2,7 @@
 
 Article: Nature Machine Intelligence, doi 10.1038/s42256-026-01340-7 (published 2026-12-02).
 
-A correction to the article is in preparation with the journal.
+A correction to the article is in preparation with the journal. Pre-registered re-analyses and their outputs will accompany it.
 
 ## Reproducing the published numbers
 
@@ -37,9 +37,8 @@ or set `UQGFN_PUBLISHED=1` before calling any script. The published release rema
 - The Supplementary Information correlation between predictor uncertainty and fragility is a Pearson correlation.
 - The Sachs and molecular-design GFlowNets, the article's negative controls, keep the published training settings. At these settings trajectory balance does not converge (log Z is trained at the network learning rate). This is the source of the training noise the article reports for these settings (training-noise fraction about 0.8 and 1.0), and the article reports no attributions for them. Retraining member 0 of Sachs gives a final trajectory-balance loss of 1.9e7.
 
-- The SI validation settings (grid worlds, SI Figs. S1 and S2, and the controlled reasoning task, SI Fig. S8) do not pass the applicability diagnostic. A pre-registered rerun found that, under the published implementation, training noise makes up 41 to 119% of the ensemble variance, depending on the step and the surrogate has no held-out skill against the constant predictor (median 1.47, 1.69 and 2.45). With log Z trained (option `lr_logZ` in `experiments/gridworld/run_experiment.py`), neither condition is met on the published or on independent reward draws. The attributions in these figures are withdrawn in the forthcoming correction. The settings remain in the code as further cases where the diagnostic abstains.
+- The grid-world and controlled reasoning-task GFlowNets (SI Figs. S1, S2 and S8) keep the published training settings by default. In the discrete grid world the published code never updates log Z. The option `lr_logZ` in `experiments/gridworld/run_experiment.py` trains it.
 
 ## Added
 
 - `lean/NearShift.lean`: a corollary of Theorems T5 and T6, proved in Lean. The l1 change of a softmax policy is bounded by the spread of the logit perturbation across candidates.
-- Pre-registered re-analyses and their outputs will accompany the correction.

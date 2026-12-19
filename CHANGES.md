@@ -2,7 +2,7 @@
 
 Article: Nature Machine Intelligence, doi 10.1038/s42256-026-01340-7 (published 2026-12-02).
 
-The journal has been informed of these fixes. Any change to the article will be published by the journal, and the pre-registered re-analyses and their outputs will be added to this repository at the same time.
+The journal has been informed of these fixes. A change to the article is planned to be published by the journal, and the pre-registered re-analyses and their outputs will be added to this repository at the same time.
 
 ## Reproducing the published numbers
 

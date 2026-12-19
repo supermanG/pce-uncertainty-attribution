@@ -4,9 +4,9 @@ type: software
 title: "pce-uncertainty-attribution: code for 'Interpretable attribution of decision-relevant uncertainty in AI'"
 license: MIT
 repository-code: https://github.com/supermanG/pce-uncertainty-attribution
-version: 1.0.0
-doi: 10.5281/zenodo.22904515
-date-released: 2026-09-22
+version: 1.1.0
+doi: 10.5281/zenodo.22904514
+date-released: 2026-12-19
 authors:
   - family-names: Nartallo-Kaluarachchi
     given-names: Ramón

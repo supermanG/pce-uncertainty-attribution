@@ -13,8 +13,10 @@ Manson-Sawko, R., Horesh, L., Bengio, Y. (2026)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22904515.svg)](https://doi.org/10.5281/zenodo.22904515)
 
 Version v1.0.0 is the code used for the paper, archived at Zenodo under DOI
-[10.5281/zenodo.22904515](https://doi.org/10.5281/zenodo.22904515)
-(concept DOI for all versions: [10.5281/zenodo.22904514](https://doi.org/10.5281/zenodo.22904514)).
+[10.5281/zenodo.22904515](https://doi.org/10.5281/zenodo.22904515).
+Version v1.1.0 (December 2026) fixes implementation issues found after publication and
+makes the fixed behavior the default. [CHANGES.md](CHANGES.md) lists them. The concept DOI
+[10.5281/zenodo.22904514](https://doi.org/10.5281/zenodo.22904514) resolves to the latest version.
 
 ---
 

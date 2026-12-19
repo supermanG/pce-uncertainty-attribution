@@ -2,7 +2,7 @@
 
 Article: Nature Machine Intelligence, doi 10.1038/s42256-026-01340-7 (published 2026-12-02).
 
-A correction to the article is in preparation with the journal. Pre-registered re-analyses and their outputs will accompany it.
+The journal has been informed of these fixes. Any change to the article will be published by the journal, and the pre-registered re-analyses and their outputs will be added to this repository at the same time.
 
 ## Reproducing the published numbers
 
@@ -29,6 +29,8 @@ or set `UQGFN_PUBLISHED=1` before calling any script. The published release rema
 | PCA and VAE ablation | Input scaler fitted on all members | Fitted on training members | `experiments/validation/pca_vs_vae_ablation.py` |
 | Bayesian optimization seeds | Every seed reuses the same standard-normal posterior variates | Independent variates per seed | `decision_studies/bayesian_optimization/bo_oed_real.py` |
 | Sachs in `run_all.py` | The runner called the Sachs experiment without a data path, so it fell back to synthetic data | The runner passes `data/sachs_real.csv` (853 observations), the data the article used | `run_all.py` |
+
+The RLHF accuracy issue was reported after publication by T. Mladenovski (EIT Networks LLC).
 
 ## Clarifications of the code (no change in behavior)
 

@@ -33,7 +33,8 @@ Run every command below from the repository root.
 
 ## The published-behavior switch
 
-Since version 1.1.0 the code defaults to the fixed behavior listed in [CHANGES.md](CHANGES.md).
+Since version 1.1.0 the code defaults to the fixed behavior listed in [CHANGES.md](CHANGES.md)
+(the embedding cache key changed in 1.1.2).
 Set `UQGFN_PUBLISHED=1` before a command to run it with the published behavior instead. The
 recipes below write to the file names of the committed results, so in the default mode they
 replace a committed published result with a fixed-behavior one. Pass a different `--out` (or
@@ -514,8 +515,9 @@ assumes a Lipschitz constant, supplied for the softmax link by T5).
 
 Seeded GFlowNet training: member l uses seed l for the Buchwald-Hartwig members of
 `train_single_gfn.py` and the molecular-design members (proxy and GFlowNet) and for the
-grid-world members. Not seeded: the GFlowNet training of the Sachs and controlled reasoning-task
-experiments and of the sequential Buchwald-Hartwig mode that `run_all.py` calls, so reruns of
+grid-world members. Not seeded: the GFlowNet training of the Sachs experiment
+(`experiments/sachs_causal/run_experiment.py`; the members of `train_single_member.py`, used by
+the noise control, use seed l) and of the controlled reasoning-task experiment and of the sequential Buchwald-Hartwig mode that `run_all.py` calls, so reruns of
 these differ by training noise. The published GPT-2 sampler of the RLHF studies was not seeded
 explicitly; it is seeded explicitly (`seed=0`) by default since version 1.1.0. The reward-model ensembles of the closed-loop, BO and RLHF
 studies seed each member explicitly (`seed + m`) and the multi-seed studies report mean and

@@ -31,6 +31,17 @@ committed result JSONs.
 
 Run every command below from the repository root.
 
+## The published-behavior switch
+
+Since version 1.1.0 the code defaults to the fixed behavior listed in [CHANGES.md](CHANGES.md).
+Set `UQGFN_PUBLISHED=1` before a command to run it with the published behavior instead. The
+recipes below write to the file names of the committed results, so in the default mode they
+replace a committed published result with a fixed-behavior one. Pass a different `--out` (or
+`--output_dir`) to keep the committed files. The exception is the acquisition simulation of
+Fig. 6d, e, which in the default mode writes `voi_acquisition_train_only_pca.json`. Reruns differ
+from the archived runs by training and sampling noise where training or sampling is not seeded
+(see "Random seeds and determinism").
+
 ## Fast path: rebuild every main-text figure from the committed results
 
 ```bash
@@ -90,8 +101,8 @@ effects, **d** accuracy versus retained PCA dimension.
    Writes `results/cluster_results/bh_final/ensemble_analysis.json` (committed) and
    `source_data_fragility.csv` (committed). The member-generation script's own PCE
    arguments (`--pce_degree`, `--pca_dim`) drive only an in-script quick look and default to
-   the paper configuration (degree 3, d = 5); every number in the paper comes from this
-   post-analysis.
+   the paper configuration (degree 3, d = 5); the paper's numbers for this ensemble come from
+   this post-analysis, except the Shapley effects of panel **c** (item 3).
 
 3. Panel **c** additionally uses `results/cluster_results/bh_final/bh_shapley.json`
    (committed), the given-data Shapley effects of the fitted surrogate.
@@ -157,6 +168,17 @@ Writes `results/cluster_results/rlhf_real/rlhf_real_v2_results.json` (committed)
 Sobol indices split by reward-model disagreement, the KL-penalty sweep, and the proxy versus
 gold reward curves against the best-of-n pool size.
 
+The reward-model accuracy and the single-ensemble RLHF results come from
+
+```bash
+python decision_studies/rlhf/rlhf_real.py --M 120 --n 8 --n_train_pairs 5000 \
+    --out results/cluster_results/rlhf_real
+```
+
+the configuration of the committed `rlhf_real_results.json` (the script defaults are smaller).
+`python decision_studies/rlhf/independent_test_accuracy.py` prints the accuracies on independent
+test pairs that CHANGES.md reports.
+
 * Entry point: `figures/make_figures.py` -> `fig_rlhf()`
 
 The Supplementary Information also reports a direct check that the top-variance reward-model
@@ -170,8 +192,8 @@ python decision_studies/rlhf/rlhf_shift_mode.py \
 Writes `results/cluster_results/rlhf_real/rlhf_shift_mode.json` (committed): the |cosine|
 between the PC1 loading vector and the normalized all-ones vector, the share of the ensemble
 score variance along the all-ones direction (computed without PCA), and the PC1 variance
-fraction, averaged over prompts and seeds. Same prerequisites as `rlhf_real_v2.py`; the GPT-2
-candidate pool is regenerated with a fixed torch seed.
+fraction, averaged over prompts and seeds. Same prerequisites as `rlhf_real_v2.py`, whose GPT-2
+candidates it shares through the cache (seeded by default, unseeded under `UQGFN_PUBLISHED=1`).
 
 ### Figure 6: value of information (`fig_voi.pdf`)
 
@@ -184,8 +206,10 @@ python decision_studies/value_of_information/voi_acquisition.py \
     --domains bh,rlhf --out results/cluster_results/voi
 ```
 
-Write `results/cluster_results/voi/voi_spectra.json` and
-`results/cluster_results/voi/voi_acquisition.json` (both committed). The `bh` domain reuses the
+Write `results/cluster_results/voi/voi_spectra.json` and, under `UQGFN_PUBLISHED=1`,
+`results/cluster_results/voi/voi_acquisition.json` (both committed). In the default mode the
+acquisition simulation fits PCA on training members only and writes
+`voi_acquisition_train_only_pca.json`. The `bh` domain reuses the
 reward-model ensemble of `bh_closed_loop.py`, the `bo` domain reuses `bo_oed_real.py`, and the
 `rlhf` domain reuses the hh-rlhf stack of `rlhf_real.py`, so the RLHF prerequisites above apply.
 
@@ -336,11 +360,12 @@ python decision_studies/controls/noise_control.py         # single fixed reward
 python decision_studies/controls/noise_control_multi.py   # averaged over reward realisations
 
 # Sachs
-python experiments/sachs_causal/run_experiment.py
+python experiments/sachs_causal/run_experiment.py --data_path data/sachs_real.csv
 python decision_studies/controls/noise_control_sachs.py   # raw and ILR balance space
 ```
 
-Each control script takes `--main_dir` and `--control_dir` (see `--help`) pointing at the two
+`noise_control.py` and `noise_control_sachs.py` take `--main_dir` and `--control_dir`, and
+`noise_control_multi.py` takes `--main_dir` and `--root` (see `--help`), pointing at the two
 ensembles; the Buchwald-Hartwig version of the same control is the optional `BH_NOISE_CONTROL=1`
 stage of `lsf/submit_bh.sh`.
 
@@ -479,8 +504,12 @@ assumes a Lipschitz constant, supplied for the softmax link by T5).
 
 ## Random seeds and determinism
 
-GFlowNet training uses PyTorch seeding; ensemble member l uses seed `base_seed + l`, with
-`base_seed` set per experiment. The reward-model ensembles of the closed-loop, BO and RLHF
+Seeded GFlowNet training: member l uses seed l for the Buchwald-Hartwig members of
+`train_single_gfn.py` and the molecular-design members (proxy and GFlowNet) and for the
+grid-world members. Not seeded: the GFlowNet training of the Sachs and controlled reasoning-task
+experiments and of the sequential Buchwald-Hartwig mode that `run_all.py` calls, so reruns of
+these differ by training noise. The published GPT-2 sampler of the RLHF studies was unseeded; it
+is seeded (`seed=0`) by default since version 1.1.0. The reward-model ensembles of the closed-loop, BO and RLHF
 studies seed each member explicitly (`seed + m`) and the multi-seed studies report mean and
 standard deviation over whole-study repetitions. PCE fitting is deterministic given the
 ensemble outputs, and PCA is deterministic (SVD-based). Minor numerical variation across

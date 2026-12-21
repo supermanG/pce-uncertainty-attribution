@@ -23,8 +23,9 @@ def main():
     timings = {}
 
     if args.experiment in ("bh","all"):
-        # Generates the ensemble members; the paper's PCE analysis of them is
-        # decision_studies/common/analyze_ensemble.py (degree 3, d = 5, 7, 10), see REPRODUCE.md.
+        # Sequential quick-look run (writes results.json only). The paper's 150-member ensemble is
+        # trained with experiments/buchwald_hartwig/train_single_gfn.py and analysed with
+        # decision_studies/common/analyze_ensemble.py; see REPRODUCE.md, Figure 2.
         from experiments.buchwald_hartwig.run_experiment import run_buchwald_hartwig_sequential
         t0 = time.time()
         run_buchwald_hartwig_sequential(

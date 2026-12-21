@@ -16,10 +16,11 @@ direction; this script measures that directly, without any surrogate:
 
 Everything is computed per prompt and per reward-model-ensemble seed with the same
 configuration as rlhf_real_v2.py (48 prompts, 16 candidates, M=120 heads, 5000
-preference pairs, three seeds), then averaged. Encoder embeddings and GPT-2 generations are
-produced with a fixed torch seed (rlhf_real_v2.py does not seed the sampler, so the
-candidate pool differs from the archived run; the statistics reported here are properties of
-the reward-model ensemble on any pool).
+preference pairs, three seeds), then averaged. The GPT-2 candidates come from
+generate_candidates in rlhf_real.py and are shared with rlhf_real_v2.py through the cache. They
+are seeded (seed=0) by default and unseeded under UQGFN_PUBLISHED=1, as in the archived run, so
+the pool differs from the archived one; the statistics reported here are properties of the
+reward-model ensemble on any pool.
 
 Usage:  python decision_studies/rlhf/rlhf_shift_mode.py --out results/cluster_results/rlhf_real
 """

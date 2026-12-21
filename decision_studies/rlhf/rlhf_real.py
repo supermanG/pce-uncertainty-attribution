@@ -53,7 +53,10 @@ def _dialogue_split(s):
 # ---------------------------------------------------------------------------
 
 def embed_texts(texts, tag, batch=64, max_length=256, model_name="distilbert-base-uncased"):
-    key = hashlib.md5((tag + "|" + str(len(texts)) + "|" + model_name).encode()).hexdigest()[:12]
+    # the key includes the texts, so that different candidate pools (for example the published,
+    # unseeded generations and the seeded ones) never share an embedding cache entry
+    content = hashlib.md5("\x1e".join(texts).encode("utf-8")).hexdigest()
+    key = hashlib.md5((tag + "|" + str(len(texts)) + "|" + model_name + "|" + content).encode()).hexdigest()[:12]
     path = os.path.join(CACHE, f"emb_{tag}_{key}.npy")
     if os.path.exists(path):
         return np.load(path)

@@ -1,6 +1,6 @@
 # pce-uncertainty-attribution
 
-> Changes since publication: see [CHANGES.md](CHANGES.md). Run `python run_all.py --published` to reproduce the published numbers.
+> Changes since publication: see [CHANGES.md](CHANGES.md). Setting `UQGFN_PUBLISHED=1` (or running `python run_all.py --published`) restores the published code behavior. CHANGES.md states what the switch does and does not reproduce.
 
 **Interpretable attribution of decision-relevant uncertainty in AI**
 
@@ -14,8 +14,11 @@ Manson-Sawko, R., Horesh, L., Bengio, Y. (2026)
 
 Version v1.0.0 is the code used for the paper, archived at Zenodo under DOI
 [10.5281/zenodo.22904515](https://doi.org/10.5281/zenodo.22904515).
-Version v1.1.1 (December 2026, DOI [10.5281/zenodo.25426239](https://doi.org/10.5281/zenodo.25426239); v1.1.0 differs only in this README and the wording of CHANGES.md) fixes implementation issues found after publication and
-makes the fixed behavior the default. [CHANGES.md](CHANGES.md) lists them. The concept DOI
+Versions v1.1.0 ([10.5281/zenodo.25425269](https://doi.org/10.5281/zenodo.25425269)),
+v1.1.1 ([10.5281/zenodo.25426239](https://doi.org/10.5281/zenodo.25426239)) and v1.1.2
+(December 2026) fix implementation issues found after publication and make the fixed behavior
+the default. v1.1.2 also corrects and completes the documentation of the fixes.
+[CHANGES.md](CHANGES.md) lists them. The concept DOI
 [10.5281/zenodo.22904514](https://doi.org/10.5281/zenodo.22904514) resolves to the latest version.
 
 ---
@@ -185,6 +188,10 @@ python run_all.py --experiment bh     # Buchwald-Hartwig (~30 min, CPU)
 python run_all.py --experiment sachs  # Sachs (negative control, ~20 min, CPU)
 python run_all.py --experiment llm    # Controlled LLM GFlowNet (~15 min, CPU)
 ```
+
+These `run_all.py` pipelines are quick looks, not the paper's recipes (for example, the
+Buchwald-Hartwig run does not write the ensemble member files that the paper's analysis reads).
+The paper's recipes are in [`REPRODUCE.md`](REPRODUCE.md).
 
 The molecular-design negative control is not exposed through `run_all.py`; run it directly:
 

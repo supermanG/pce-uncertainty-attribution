@@ -88,6 +88,9 @@ effects, **d** accuracy versus retained PCA dimension.
        --gfn_episodes 3000 --proxy_epochs 200 --temp 4.0
    ```
 
+   Since version 1.1.0 this trains log Z with learning rate 0.1 (CHANGES.md). Prefix the
+   member command with `UQGFN_PUBLISHED=1` to train as in the article.
+
 2. Post-analysis (sparse and aPC PCE, PCA-dimension sweep, fragility, bootstrap Sobol CIs,
    Source Data CSVs):
 
@@ -160,9 +163,11 @@ the preference data. Requires `transformers`, `datasets`, network access, and a 
 encoder and generator call `.cuda()`).
 
 ```bash
-python decision_studies/rlhf/rlhf_real_v2.py \
+python decision_studies/rlhf/rlhf_real_v2.py --M 120 \
     --out results/cluster_results/rlhf_real
 ```
+
+(`--M 120` is the configuration of the committed file; the command-line default is 80.)
 
 Writes `results/cluster_results/rlhf_real/rlhf_real_v2_results.json` (committed): per-mode
 Sobol indices split by reward-model disagreement, the KL-penalty sweep, and the proxy versus
@@ -456,18 +461,19 @@ Lake will refuse to proceed on a mismatch.
 **Expected timings.** Step 2 dominates: `lake exe cache get` downloads several GB of prebuilt
 Mathlib artifacts and finishes in minutes on a fast connection, whereas without that cache Lake
 compiles Mathlib from source, which takes hours. Nothing has hung until the Mathlib step is
-past. The development itself is a single file and compiles quickly once Mathlib is in place.
+past. The development itself is two files (`PCESurrogate.lean` and `NearShift.lean`) and compiles
+quickly once Mathlib is in place.
 
 ### Build and audit
 
 ```bash
 cd pce-uncertainty-attribution/lean
-lake build                      # compiles PCESurrogate.lean; no errors, no warnings about sorry
+lake build                      # compiles PCESurrogate.lean and NearShift.lean; no errors, no sorry
 lake env lean AxiomCheck.lean   # prints the axiom dependencies of each lemma
 ```
 
-`lean/AxiomCheck.lean` imports `PCESurrogate` and runs `#print axioms` on all eight lemmas plus
-the auxiliary one, so the axiom claim is reproducible in one command without reading the
+`lean/AxiomCheck.lean` imports `PCESurrogate` and `NearShift` and runs `#print axioms` on all
+eight lemmas, the auxiliary one and the two NearShift theorems, so the axiom claim is reproducible in one command without reading the
 proofs. Each line should read
 
 ```
@@ -501,6 +507,8 @@ assumes a Lipschitz constant, supplied for the softmax link by T5).
 | T6     | `softmax_shift_invariant`     | yes                          |
 | T7     | `value_diff_le_l1`            | yes                          |
 | (aux)  | `simplex_l1_le_two`           | yes                          |
+| T5+T6  | `softmax_near_shift_bound`    | yes (`NearShift.lean`, added in 1.1.0) |
+| T5+T6  | `softmax_spread_bound`        | yes (`NearShift.lean`, added in 1.1.0) |
 
 ## Random seeds and determinism
 

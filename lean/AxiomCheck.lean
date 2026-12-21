@@ -26,6 +26,7 @@
 -/
 
 import PCESurrogate
+import NearShift
 
 -- T1: PCE truncation error converges to zero (conditional on the Sobolev rate)
 #print axioms pce_error_tendsto_zero
@@ -53,3 +54,8 @@ import PCESurrogate
 
 -- T7: decision value-variability is bounded by the fragility
 #print axioms value_diff_le_l1
+
+-- Corollary of T5 and T6 (NearShift.lean, added in 1.1.0): the l1 change of a softmax
+-- policy is bounded by the spread of the logit perturbation
+#print axioms softmax_near_shift_bound
+#print axioms softmax_spread_bound

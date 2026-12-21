@@ -43,8 +43,7 @@ def build_real(seed=0, n_obs=30, n_cand=15, pool=600, d=8, temp=None, temp_mult=
     # independent_draws=False reproduces the published runs, in which every seed reuses the same
     # standard-normal variates (RandomState(1) for training, RandomState(2) for held-out draws), so the
     # seeds differ in the observed reactions and the posterior but share common random numbers.
-    # independent_draws=True seeds the variates per seed. Over seeds 0-4 the headline numbers move by
-    # about 0.01 (relMSE 0.39 +- 0.05 against 0.38 +- 0.05).
+    # independent_draws=True seeds the variates per seed.
     # The kernel is the squared-exponential (RBF) kernel of bo_oed_demo.rbf.
     ds = load_dataset()
     assert ds["source"] == "real"

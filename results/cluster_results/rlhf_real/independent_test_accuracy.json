@@ -1,0 +1,38 @@
+{
+  "n_test_pairs": 2000,
+  "all_pairs_heads": {
+    "n_heads": 120,
+    "per_head_mean": 0.5703875,
+    "per_head_min": 0.5515,
+    "per_head_max": 0.587,
+    "ensemble_mean_score": 0.5975
+  },
+  "study_heads_seed_block_0": {
+    "n_heads": 120,
+    "per_head_mean": 0.5469875,
+    "per_head_min": 0.526,
+    "per_head_max": 0.5795,
+    "ensemble_mean_score": 0.569
+  },
+  "study_heads_seed_block_1000": {
+    "n_heads": 120,
+    "per_head_mean": 0.5462541666666667,
+    "per_head_min": 0.5265,
+    "per_head_max": 0.5725,
+    "ensemble_mean_score": 0.5615
+  },
+  "study_heads_seed_block_2000": {
+    "n_heads": 120,
+    "per_head_mean": 0.5480208333333334,
+    "per_head_min": 0.5265,
+    "per_head_max": 0.566,
+    "ensemble_mean_score": 0.5655
+  },
+  "gold_model": {
+    "n_heads": 8,
+    "per_head_mean": 0.55825,
+    "per_head_min": 0.5425,
+    "per_head_max": 0.5695,
+    "ensemble_mean_score": 0.5855
+  }
+}

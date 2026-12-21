@@ -311,13 +311,14 @@ bash lsf/submit_bh.sh           # per-member trainers, then the analysis job
 > Mathlib commit whose `lean-toolchain` is exactly `leanprover/lean4:v4.30.0-rc1`. Step 2
 > dominates the wall-clock time: `lake exe cache get` downloads several GB of prebuilt
 > artifacts, and without that cache Lake compiles Mathlib from source, which takes hours.
-> Step 3 is a single file and is quick once Mathlib is in place.
+> Step 3 builds two files and is quick once Mathlib is in place.
 
 `lean/PCESurrogate.lean` machine-checks eight lemmas covering the seven numbered results
 T1-T7 of the manuscript. Every proof is `sorry`-free, `lake build` completes with no errors,
 and `#print axioms` reports that each theorem depends only on the three standard axioms
 `propext`, `Classical.choice`, `Quot.sound`. `lean/AxiomCheck.lean` reruns that axiom audit
-for all eight lemmas in one command (`lake env lean AxiomCheck.lean`), so the claim is
+for all eight lemmas, and for the two theorems of `lean/NearShift.lean` (a corollary of T5 and
+T6 added in version 1.1.0), in one command (`lake env lean AxiomCheck.lean`), so the claim is
 checkable without reading the proofs. Results proved outright are distinguished from
 those proved conditional on a stated hypothesis, exactly as in Supplementary Table S1:
 

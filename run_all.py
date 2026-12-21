@@ -11,7 +11,7 @@ def main():
     parser.add_argument("--quick", "-q", action="store_true")
     parser.add_argument("--device", "-d", default=None)
     parser.add_argument("--published", action="store_true",
-                        help="reproduce the published numbers (sets UQGFN_PUBLISHED=1, see CHANGES.md)")
+                        help="restore the published code behavior (sets UQGFN_PUBLISHED=1, see CHANGES.md)")
     args = parser.parse_args()
     if args.published:
         os.environ["UQGFN_PUBLISHED"] = "1"

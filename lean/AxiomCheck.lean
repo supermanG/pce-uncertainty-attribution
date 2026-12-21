@@ -3,18 +3,18 @@
 
   `PCESurrogate.lean` proves eight lemmas covering the seven numbered results T1 to T7
   of the manuscript (T3 is split into T3a positivity and T3b normalisation), plus the
-  auxiliary lemma `simplex_l1_le_two` used by the T5 proof. This file re-checks every
-  one of them in a single run: `#print axioms` reports the axioms a declaration
+  auxiliary lemma `simplex_l1_le_two` used by the T5 proof. `NearShift.lean` (added in
+  1.1.0) proves two corollaries of T5 and T6. This file re-checks all of them in a single run: `#print axioms` reports the axioms a declaration
   actually rests on, and it reports `sorryAx` for anything left unproved, so it is the
   direct check of both claims made in the manuscript (no `sorry`, standard axioms only).
 
   How to run (from the `lean/` directory, after the prerequisites in README.md):
 
-      lake build                    -- builds PCESurrogate against Mathlib
+      lake build                    -- builds PCESurrogate and NearShift against Mathlib
       lake env lean AxiomCheck.lean -- prints one axiom line per declaration
 
-  `lake build` alone does not compile this file: the default target is the
-  `PCESurrogate` library root, so adding this audit cannot affect the library build.
+  `lake build` alone does not compile this file: the default target is the library with
+  roots `PCESurrogate` and `NearShift`, so adding this audit cannot affect the library build.
 
   Expected output: one line per declaration, of the form
 

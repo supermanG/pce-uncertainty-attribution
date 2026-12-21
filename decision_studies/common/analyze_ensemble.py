@@ -100,7 +100,7 @@ def surrogate_skill(pred, true, train_policies):
       const_rel_mse_pooled      pooled relMSE of the constant predictor
       const_rel_mse_per_action  per-action relMSE of the constant predictor (about 1)
       skill                     rel_mse_per_action / const_rel_mse_per_action; below 1 means the
-                                surrogate beats the constant, and the diagnostic requires skill < 0.8
+                                surrogate beats the constant
     """
     pred, true = np.asarray(pred, float), np.asarray(true, float)
     const = np.tile(np.asarray(train_policies, float).mean(0), (len(true), 1))

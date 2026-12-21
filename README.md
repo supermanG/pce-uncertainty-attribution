@@ -1,6 +1,6 @@
 # pce-uncertainty-attribution
 
-> Changes since publication: see [CHANGES.md](CHANGES.md). Setting `UQGFN_PUBLISHED=1` (or running `python run_all.py --published`) restores the published code behavior. CHANGES.md states what the switch does and does not reproduce.
+> Changes since publication: see [CHANGES.md](CHANGES.md). Setting `UQGFN_PUBLISHED=1` (or running `python run_all.py --published`) restores the published behavior of the fixed code paths, with the exceptions listed in CHANGES.md, which also states what the switch does and does not reproduce.
 
 **Interpretable attribution of decision-relevant uncertainty in AI**
 
@@ -120,6 +120,8 @@ experiments/
 lean/
   PCESurrogate.lean           Lean 4 formal verification: eight lemmas covering
                               the seven numbered results T1-T7, all `sorry`-free.
+  NearShift.lean              Corollary of T5 and T6 (added in 1.1.0).
+  AxiomCheck.lean             One-command axiom audit of both files.
   lakefile.lean               Lake project descriptor.
   lake-manifest.json          Dependency manifest.
   lean-toolchain              Pinned Lean toolchain version.

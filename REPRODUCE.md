@@ -38,9 +38,9 @@ Set `UQGFN_PUBLISHED=1` before a command to run it with the published behavior i
 recipes below write to the file names of the committed results, so in the default mode they
 replace a committed published result with a fixed-behavior one. Pass a different `--out` (or
 `--output_dir`) to keep the committed files. The exception is the acquisition simulation of
-Fig. 6d, e, which in the default mode writes `voi_acquisition_train_only_pca.json`. Reruns differ
-from the archived runs by training and sampling noise where training or sampling is not seeded
-(see "Random seeds and determinism").
+Fig. 6d, e, which in the default mode writes `voi_acquisition_train_only_pca.json`. Reruns need not
+match the archived runs exactly where training or sampling is not seeded explicitly (see
+"Random seeds and determinism").
 
 ## Fast path: rebuild every main-text figure from the committed results
 
@@ -102,8 +102,8 @@ effects, **d** accuracy versus retained PCA dimension.
    ```
 
    Writes `results/cluster_results/bh_final/ensemble_analysis.json` (committed) and
-   `source_data_fragility.csv` (committed). The member-generation script's own PCE
-   arguments (`--pce_degree`, `--pca_dim`) drive only an in-script quick look and default to
+   `source_data_fragility.csv` (committed). The PCE arguments of
+   `experiments/buchwald_hartwig/run_experiment.py` (`--pce_degree`, `--pca_dim`) drive only an in-script quick look and default to
    the paper configuration (degree 3, d = 5); the paper's numbers for this ensemble come from
    this post-analysis, except the Shapley effects of panel **c** (item 3).
 
@@ -197,8 +197,8 @@ python decision_studies/rlhf/rlhf_shift_mode.py \
 Writes `results/cluster_results/rlhf_real/rlhf_shift_mode.json` (committed): the |cosine|
 between the PC1 loading vector and the normalized all-ones vector, the share of the ensemble
 score variance along the all-ones direction (computed without PCA), and the PC1 variance
-fraction, averaged over prompts and seeds. Same prerequisites as `rlhf_real_v2.py`, whose GPT-2
-candidates it shares through the cache (seeded by default, unseeded under `UQGFN_PUBLISHED=1`).
+fraction, averaged over prompts and seeds. Same prerequisites as `rlhf_real_v2.py`. It seeds torch with 0 before
+generating the GPT-2 candidates, which it shares with `rlhf_real_v2.py` through the cache.
 
 ### Figure 6: value of information (`fig_voi.pdf`)
 
@@ -516,8 +516,8 @@ Seeded GFlowNet training: member l uses seed l for the Buchwald-Hartwig members 
 `train_single_gfn.py` and the molecular-design members (proxy and GFlowNet) and for the
 grid-world members. Not seeded: the GFlowNet training of the Sachs and controlled reasoning-task
 experiments and of the sequential Buchwald-Hartwig mode that `run_all.py` calls, so reruns of
-these differ by training noise. The published GPT-2 sampler of the RLHF studies was unseeded; it
-is seeded (`seed=0`) by default since version 1.1.0. The reward-model ensembles of the closed-loop, BO and RLHF
+these differ by training noise. The published GPT-2 sampler of the RLHF studies was not seeded
+explicitly; it is seeded explicitly (`seed=0`) by default since version 1.1.0. The reward-model ensembles of the closed-loop, BO and RLHF
 studies seed each member explicitly (`seed + m`) and the multi-seed studies report mean and
 standard deviation over whole-study repetitions. PCE fitting is deterministic given the
 ensemble outputs, and PCA is deterministic (SVD-based). Minor numerical variation across
